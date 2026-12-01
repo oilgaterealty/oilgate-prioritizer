@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {freshConfig} from './engine/defaultConfig';
 import {solve} from './engine/solver';
 import {estimate,learn} from './engine/estimator';
-import {clock,minute,phoenixNow,addDays,weekday,nextWorkday} from './engine/time';
+import {clock,minute,phoenixNow,addDays,weekday,nextWorkday,validDate} from './engine/time';
 import {gymSessions} from './engine/sunshinesGymData';
 import {normalizeTasks,validateConfig,normalizeCalendarBlocks} from './engine/validation';
 import {exportICS} from './engine/icsExport';
@@ -16,10 +16,13 @@ const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturda
 function App(){
   const initial=useMemo(()=>{try{return {state:readState(),error:''};}catch{return {state:{config:freshConfig(),tasks:[],calendarBlocks:[]} as SavedState,error:'Saved data could not be loaded. Import a backup to recover.'};}},[]);
   const [state,setState]=useState(initial.state),[message,setMessage]=useState(initial.error);
-  const [date,setDate]=useState(phoenixNow().slice(0,10)),[now,setNow]=useState(minute(phoenixNow().slice(11,16)));
+  const [date,setDateValue]=useState(phoenixNow().slice(0,10)),[now,setNow]=useState(minute(phoenixNow().slice(11,16)));
+  const setDate=(d:string)=>{if(validDate(d))setDateValue(d);};
   const [simulation,setSimulation]=useState(false),[view,setView]=useState<'day'|'week'>('day'),[drawer,setDrawer]=useState(false);
   const [previous,setPrevious]=useState<Block[]>([]),[title,setTitle]=useState(''),[priority,setPriority]=useState<Priority>(2),[duration,setDuration]=useState(''),[due,setDue]=useState(''),[domain,setDomain]=useState('Realty');
-  const [actual,setActual]=useState(''),[timer,setTimer]=useState<{blockId:string;start:number}|null>(()=>{try{return JSON.parse(localStorage.getItem('oilgate-timer')??'null');}catch{return null;}}),[tick,setTick]=useState(Date.now());
+  const [actual,setActual]=useState(''),[timer,setTimerValue]=useState<{blockId:string;start:number}|null>(()=>{try{return JSON.parse(localStorage.getItem('oilgate-timer')??'null');}catch{return null;}}),[tick,setTick]=useState(Date.now());
+  const paused=useRef<{blockId:string;ms:number}|null>(null);
+  function setTimer(next:{blockId:string;start:number}|null){if(!next&&timer)paused.current={blockId:timer.blockId,ms:Date.now()-timer.start};if(next&&paused.current?.blockId===next.blockId)next={...next,start:next.start-paused.current.ms};setTimerValue(next);}
   const [gymDay,setGymDay]=useState(weekday(date)),[email,setEmail]=useState(''),[importKind,setImportKind]=useState<'tasks'|'config'|'calendar'>('tasks');
   const file=useRef<HTMLInputElement>(null);
   const plan=useMemo(()=>solve(state.tasks,state.config,{startDate:date,days:8,referenceNow:`${date}T${clock(now)}`,previousBlocks:previous,calendarBlocks:state.calendarBlocks}),[state,date,now,previous]);
@@ -35,11 +38,11 @@ function App(){
   function config(next:Config){safe(()=>setState(s=>({...s,config:validateConfig(next)})));}
   function roll(value=now){setPrevious(plan.blocks);setState(s=>({...s,tasks:s.tasks.map(t=>t.priority!==1&&plan.blocks.some(b=>b.taskId===t.id&&b.date===date&&b.end<=value)?{...t,notBefore:nextWorkday(date)}:t)}));setNow(value);}
   function complete(){if(!current)return;safe(()=>{const t=state.tasks.find(t=>t.id===current.taskId)!;const plannedMinutes=current.end-current.start;
-    const elapsed=timer?.blockId===current.id?Math.max(1,Math.round((tick-timer.start)/60000)):plannedMinutes;
+    const elapsed=timer?.blockId===current.id?Math.max(1,Math.round((tick-timer.start)/60000)):paused.current?.blockId===current.id?Math.max(1,Math.round(paused.current.ms/60000)):plannedMinutes;
     const actualMinutes=actual?Number(actual):elapsed;
     const cfg=learn(state.config,t.title,plannedMinutes,actualMinutes);
     const done=(t.completedMinutes??0)+plannedMinutes;
-    setState(s=>({...s,config:cfg,tasks:s.tasks.map(x=>x.id===t.id?{...x,estimatedMinutes:estimate(t,state.config),completedMinutes:done,completed:done>=estimate(t,state.config)}:x)}));setTimer(null);setActual('');setPrevious([]);
+    setState(s=>({...s,config:cfg,tasks:s.tasks.map(x=>x.id===t.id?{...x,estimatedMinutes:estimate(t,state.config),completedMinutes:done,completed:done>=estimate(t,state.config),actualMinutes:(x.actualMinutes??0)+actualMinutes,completionLog:[...(x.completionLog??[]),{plannedMinutes,actualMinutes,completedAt:new Date().toISOString()}]}:x)}));setTimer(null);paused.current=null;setActual('');setPrevious([]);
   });}
   async function importFile(f:File){try{const raw=JSON.parse(await f.text());if(importKind==='tasks'){const imported=normalizeTasks(raw);setState(s=>({...s,tasks:[...s.tasks.filter(t=>!imported.some(i=>i.id===t.id)),...imported]}));}
     else if(importKind==='config'){const config=validateConfig(raw.config??raw);const tasks=raw.tasks?normalizeTasks(raw.tasks):state.tasks;setState({config,tasks,calendarBlocks:normalizeCalendarBlocks(raw.calendarBlocks??state.calendarBlocks)});}

@@ -1,5 +1,5 @@
 export type Priority = 1 | 2 | 3 | 4;
-export interface Task { id: string; title: string; priority: Priority; estimatedMinutes?: number; dueDate?: string; completed?: boolean; completedMinutes?: number; notBefore?: string; domain?: string; }
+export interface Task { id: string; title: string; priority: Priority; estimatedMinutes?: number; dueDate?: string; completed?: boolean; completedMinutes?: number; notBefore?: string; domain?: string; actualMinutes?:number; completionLog?:{plannedMinutes:number;actualMinutes:number;completedAt:string}[]; }
 export interface GymSession { id: string; day: number; start: string; end: string; title: string; }
 export interface Config {
   version: 1; timezone: 'America/Phoenix';

@@ -1,7 +1,7 @@
 # Prioritizer operation
 
 ## STATUS
-24 engine/provider tests, production build, CLI dry-run, native Windows OCR checker and three browser workflows (390px and 1280px) tested 2026-11-30.
+27 engine/provider tests, production build, CLI dry-run, native Windows OCR checker and three browser workflows (390px and 1280px) tested 2026-11-30.
 
 ## Steps
 1. Run `npm ci`, then `npm test` and `npm run build` after changes.

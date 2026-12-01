@@ -50,7 +50,7 @@ export function solve(tasks:Task[],config:Config,options:SolveOptions):Plan {
     if(rolled&&task.priority!==1)earliest=[earliest,nextWorkday(nowDate!)].sort().at(-1)!;
     const remaining=Math.max(0,estimate(task,c)-(task.completedMinutes??0));
     if(remaining===0)continue;
-    const parts=splitMinutes(remaining);let part=0;let lastDate='';let lastEnd=0;
+    const parts=splitMinutes(remaining),partOffset=Math.floor((task.completedMinutes??0)/30);let part=0;let lastDate='';let lastEnd=0;
     for(const date of dates){
       if(date<earliest||(nowDate&&date<nowDate)||[0,6].includes(weekday(date)))continue;
       const work=weekday(date)===2||weekday(date)===4?c.workday.tuth:c.workday.mwf;
@@ -62,7 +62,7 @@ export function solve(tasks:Task[],config:Config,options:SolveOptions):Plan {
         while(part<parts.length&&start+parts[part]<=z){
           const end=start+parts[part];
           if(free(date,start,end)){
-            blocks.push({id:`${task.id}-${part+1}`,taskId:task.id,date,start,end,title:task.title,kind:'task',priority:task.priority,part:part+1,parts:parts.length,rolled,overflow:rangeIndex===1});
+            blocks.push({id:`${task.id}-${partOffset+part+1}`,taskId:task.id,date,start,end,title:task.title,kind:'task',priority:task.priority,part:partOffset+part+1,parts:partOffset+parts.length,rolled,overflow:rangeIndex===1});
             lastDate=date;lastEnd=end;part++;start=end+c.breatherMinutes;
             if(part<parts.length&&c.breatherMinutes>0&&start<=z&&free(date,end,start))anchor(date,end,start,'Breather','break',`${task.id}-breather-${part}`);
           }else start+=5;

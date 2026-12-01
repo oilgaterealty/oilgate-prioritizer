@@ -27,6 +27,8 @@ export function normalizeTasks(input: unknown): Task[] {
     if(t.estimatedMinutes!==undefined&&(!Number.isFinite(t.estimatedMinutes)||t.estimatedMinutes<=0||t.estimatedMinutes>1440))throw new Error('Task estimate must be 1–1440 minutes');
     if(!Number.isFinite(t.completedMinutes)||t.completedMinutes!<0)throw new Error('Invalid completed minutes');
     for(const date of [t.dueDate,t.notBefore])if(date&&!validDate(date))throw new Error('Invalid task date');
+    if(r.actualMinutes!==undefined){if(!Number.isFinite(r.actualMinutes)||r.actualMinutes<0)throw new Error('Invalid actual minutes');t.actualMinutes=r.actualMinutes;}
+    if(r.completionLog!==undefined){if(!Array.isArray(r.completionLog)||r.completionLog.some((l:any)=>!Number.isFinite(l.plannedMinutes)||l.plannedMinutes<=0||!Number.isFinite(l.actualMinutes)||l.actualMinutes<=0||typeof l.completedAt!=='string'||Number.isNaN(Date.parse(l.completedAt))))throw new Error('Invalid completion log');t.completionLog=r.completionLog.map((l:any)=>({plannedMinutes:l.plannedMinutes,actualMinutes:l.actualMinutes,completedAt:l.completedAt}));}
     seen.add(id);return t;
   });
 }
