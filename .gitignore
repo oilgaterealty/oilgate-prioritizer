@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env*
+!.env.example
+data/latest-schedule-plan.json
+data/oilgate-realty-blocks.ics
+data/sunshines-gym-check-status.json
+data/schedule-source*
+test-results/
+playwright-report/
+.playwright-cli/

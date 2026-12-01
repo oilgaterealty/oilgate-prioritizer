@@ -1,0 +1,1 @@
+{"version":1,"timezone":"America/Phoenix","checks":[{"id":"sunshines-gym","frequency":"monthly","dayOfMonth":1,"script":"scripts/scrape-sunshines-gym.ps1","baseline":"data/sunshines-gym-schedule.json","notify":"Whis","enabled":true}]}
